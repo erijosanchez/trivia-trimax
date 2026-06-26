@@ -1,0 +1,234 @@
+[
+  {
+    "q": "¿CUÁL ES EL MEJOR LABORATORIO ÓPTICO DEL PERÚ?",
+    "opts": [
+      "TRIMAX",
+      "TRIMAX"
+    ],
+    "correct": [
+      0,
+      1
+    ],
+    "cat": "CALENTAMIENTO",
+    "practice": true
+  },
+  {
+    "q": "¿Diferencia entre Sensity 2 y Sensity Fast?",
+    "opts": [
+      "Sensity 2 es sólo gris y Sensity Fast sólo café",
+      "Sensity Fast no aclara y Sensity 2 sí aclara en interiores",
+      "Sensity Fast es más rápido en activarse y desactivarse",
+      "Sensity 2 es más rápido en activarse y desactivarse"
+    ],
+    "correct": 2,
+    "cat": "HOYA"
+  },
+  {
+    "q": "¿Qué multifocal en nuestra lista tiene doble tallado digital?",
+    "opts": [
+      "Array 2",
+      "LifeStyle 2",
+      "Summit Premium",
+      "Amplitude"
+    ],
+    "correct": 1,
+    "cat": "HOYA"
+  },
+  {
+    "q": "¿Cuál es el stock Premium con doble protección a la luz azul, por masa y por antirreflejo?",
+    "opts": [
+      "Meiryo",
+      "Nulux",
+      "Blue Protec Premium",
+      "Hilux"
+    ],
+    "correct": 2,
+    "cat": "HOYA"
+  },
+  {
+    "q": "¿Cuáles diseños de Stock Premium tenemos disponibles en 1.60 MR8?",
+    "opts": [
+      "Longlife y Pentax",
+      "Pentax y Blue Protec Premium",
+      "Meiryo y Blue Protec Premium",
+      "Todos los stocks Premium"
+    ],
+    "correct": 1,
+    "cat": "HOYA"
+  },
+  {
+    "q": "¿Cuál es el tratamiento antirreflejante más avanzado de Hoya (claridad excepcional, antiestático, súper hidrofóbico, 100% UV, mejor contraste día y noche)?",
+    "opts": [
+      "Longlife",
+      "Innocare+",
+      "Blue Protec Premium",
+      "Meiryo"
+    ],
+    "correct": 3,
+    "cat": "HOYA"
+  },
+  {
+    "q": "¿De qué color es el sutil reflejo residual estético en la superficie de un lente con tratamiento Meiryo?",
+    "opts": [
+      "Verde intenso",
+      "Morado oscuro",
+      "Azul / Lila claro sutil",
+      "Dorado brillante"
+    ],
+    "correct": 2,
+    "cat": "HOYA"
+  },
+  {
+    "q": "¿Qué tecnología patentada usa HOYA en Sensity 2 para distribuir el tinte de forma homogénea?",
+    "opts": [
+      "Inyección por Capas de Policarbonato",
+      "Giro Estabilizado (Spin Coating) de alta precisión",
+      "Baño por Inmersión en Tinte Líquido",
+      "Revestimiento Manual Adhesivo"
+    ],
+    "correct": 1,
+    "cat": "HOYA"
+  },
+  {
+    "q": "¿Qué producto de stock Premium es 1.60 MR8, fotosensible y tiene 2 años de garantía de antirreflejo?",
+    "opts": [
+      "Longlife",
+      "Kamelion Plus",
+      "Pentax",
+      "Todas las anteriores"
+    ],
+    "correct": 2,
+    "cat": "HOYA"
+  },
+  {
+    "q": "¿Qué monofocal digital de Hoya tiene diseño integrado dual (tallado en ambas caras), atórico y bi-asférico?",
+    "opts": [
+      "Sync III",
+      "Hilux",
+      "Nulux",
+      "Beyond"
+    ],
+    "correct": 2,
+    "cat": "HOYA"
+  },
+  {
+    "q": "¿Qué multifocal de Hoya recomendarías para un paciente con Anisometropía o Antimetropía?",
+    "opts": [
+      "Amplitud",
+      "Summit",
+      "Array 2",
+      "Lifestyle"
+    ],
+    "correct": 2,
+    "cat": "HOYA"
+  },
+  {
+    "q": "¿Cuál es el objetivo principal de los lentes Tact BKS de Hoya?",
+    "opts": [
+      "Conducir",
+      "Actividades de oficina y uso de pantallas",
+      "Deportes acuáticos",
+      "Ver a todas las distancias"
+    ],
+    "correct": 1,
+    "cat": "HOYA"
+  },
+  {
+    "q": "¿Cuál es el antirreflejo premium de Hoya con mayor resistencia a rayaduras y suciedad?",
+    "opts": [
+      "Hi-Vision Longlife",
+      "Meiryo",
+      "Innocare",
+      "Nox"
+    ],
+    "correct": 1,
+    "cat": "HOYA"
+  },
+  {
+    "q": "¿Cuál es el lente de filtro de luz azul sin tinte amarillo residual y muy transparente?",
+    "opts": [
+      "Blue Protect",
+      "Clear Blue Filter de Hoya",
+      "Blue Filter UV-420"
+    ],
+    "correct": 1,
+    "cat": "HOYA"
+  },
+  {
+    "q": "¿En qué colores viene Kamelion Plus?",
+    "opts": [
+      "En resinas gris y marrón, pero en policarbonato gris / marrón / azul y verde",
+      "En policarbonato sólo marrón y en el resto sólo gris",
+      "En resinas gris / marrón / azul y verde, pero en policarbonato sólo gris",
+      "En todos los materiales los 4 colores (gris / marrón / verde y azul)"
+    ],
+    "correct": 0,
+    "cat": "KAMELION"
+  },
+  {
+    "q": "¿Qué multifocal de nuestra lista incorpora el estudio de la dinámica de mirada usando un visor de realidad virtual?",
+    "opts": [
+      "Array 2",
+      "Xyleris Neo",
+      "Reveal",
+      "Xyleris Evolution"
+    ],
+    "correct": 3,
+    "cat": "TRIMAX"
+  },
+  {
+    "q": "¿Cómo se llama el monofocal digital de Trimax que incorpora una segunda zona de optimización en la parte inferior de la lente?",
+    "opts": [
+      "Beyond Plus",
+      "Beyond Max",
+      "Beyond Classic",
+      "Eco Plus"
+    ],
+    "correct": 0,
+    "cat": "TRIMAX"
+  },
+  {
+    "q": "¿Cuál es la diferencia entre el multifocal Xyleris y Xyleris Neo?",
+    "opts": [
+      "Xyleris tiene mayor campo de lejos y Neo mayor campo de cerca",
+      "Xyleris es gama intermedia y Neo gama alta",
+      "Xyleris es gama alta, pero Neo es el siguiente nivel con tecnología Binocular Balance para anisometropías",
+      "No hay diferencias, sólo cambia el nombre comercial"
+    ],
+    "correct": 2,
+    "cat": "TRIMAX"
+  },
+  {
+    "q": "¿Qué parámetros hay que tomar en cuenta para la adaptación de lentes digitales?",
+    "opts": [
+      "Altura pupilar, ángulo pantoscópico y DIP",
+      "Sólo la distancia pupilar es necesaria",
+      "Altura pupilar, distancia naso pupilar y DIP",
+      "Altura pupilar, distancia naso pupilar, ángulo pantoscópico, ángulo panorámico y distancia al vértice"
+    ],
+    "correct": 3,
+    "cat": "TRIMAX"
+  },
+  {
+    "q": "¿Cuál es el número del CHATBOT de Trimax?",
+    "opts": [
+      "999-889-999",
+      "964-793-152",
+      "964-795-294",
+      "998-888-999"
+    ],
+    "correct": 0,
+    "cat": "TRIMAX"
+  },
+  {
+    "q": "¿Qué opciones digitales tenemos para consultas y pedidos de productos en Trimax?",
+    "opts": [
+      "Chatbot",
+      "Chatbot, WhatsApp y Carrito de compras",
+      "Catálogo Online y cobranzas digitales",
+      "Chatbot, WhatsApp, Catálogos Online y Carrito de compras"
+    ],
+    "correct": 3,
+    "cat": "TRIMAX"
+  }
+]

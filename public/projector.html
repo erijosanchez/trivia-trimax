@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trivia Trimax — Proyector</title>
+<link rel="stylesheet" href="/shared.css">
+<style>
+  .wrap{max-width:1280px;padding:30px}
+  .topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+  .owl{width:170px}
+  .code{font-size:84px}
+  .q-text{font-size:40px;margin:18px 0 26px;max-width:1050px}
+  .opts{gap:18px;max-width:1050px}
+  .opt{font-size:24px;padding:26px 24px;min-height:104px}
+  .opt .ico{width:44px;height:44px;font-size:22px}
+  .opt .dist{font-size:20px;padding:4px 14px}
+  .timer-ring .num{font-size:40px}
+  .sb-big{font-size:52px}
+  .podium-title{font-size:46px;font-weight:800;margin-bottom:26px}
+  .pod .av{width:84px;height:84px;font-size:38px}.pod .nm{font-size:22px;max-width:200px}
+  .pod.p1 .bar{height:230px;width:180px}.pod.p2 .bar{height:160px;width:180px}.pod.p3 .bar{height:115px;width:180px}
+  .pod .bar{font-size:44px}.pod .sc{font-size:18px}
+  .lead{max-width:760px;width:100%}
+  .lead .rank-item{padding:14px 20px;font-size:21px}
+  .lead .rank-item .pos{width:36px;font-size:24px}
+  .qr{width:150px;border-radius:14px;background:#fff;padding:8px}
+  .join-row{display:flex;align-items:center;gap:26px;margin-top:14px}
+  .join-info{text-align:left}
+  .join-info .u{font-size:22px;font-weight:700;color:var(--orange2)}
+  .answered-bar{max-width:1050px;font-size:20px;margin-top:8px}
+  .winner-name{font-size:60px}
+  .wheel{width:420px;height:420px}.wheel-box{width:420px;height:420px}.pointer{font-size:44px}
+  .pcount{font-size:24px;color:var(--orange2);font-weight:800}
+  /* Revelado del calentamiento (marca TRIMAX en pantalla grande) */
+  .practice-spark{font-size:42px;font-weight:800;color:var(--orange2);letter-spacing:.05em;animation:fadeIn .5s}
+  .practice-brand{font-size:118px;font-weight:800;letter-spacing:.12em;line-height:1;margin:8px 0 4px;
+    background:linear-gradient(135deg,var(--orange2),var(--orange));-webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 8px 40px rgba(234,122,44,.45));animation:bounceIn .8s cubic-bezier(.2,1.4,.4,1)}
+</style>
+</head>
+<head></head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <img class="logo lg" src="/assets/logo.png" alt="Trimax">
+    <span class="pill" id="roomPill">Sala —</span>
+  </div>
+  <div id="screen" class="center"></div>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const socket=io();
+const LETTERS=['A','B','C','D','E'];
+const screen=document.getElementById('screen');
+let st=null, rank=[], lastPhaseKey='';
+const el=h=>screen.innerHTML=h;
+
+socket.emit('projector:join');
+socket.on('connect',()=>socket.emit('projector:join'));
+
+socket.on('state',s=>{ st=s; document.getElementById('roomPill').textContent='Sala '+s.roomCode; render(); });
+socket.on('ranking',r=>{ rank=r; if(st&&(st.phase==='standby'||st.phase==='reveal'))renderLeaderInline(); });
+socket.on('tick',d=>{ if(st)st.timeLeft=d.timeLeft; updateRing(); });
+socket.on('roulette',d=>spinWheel(d.names,d.winnerIndex));
+
+function phaseKey(){return st?st.phase+':'+st.questionIndex:'';}
+
+function render(){
+  if(!st){el('<div class="sb-big">Conectando...</div>');return;}
+  const key=phaseKey();
+  // evita re-render que reinicie animaciones de la misma fase (salvo ranking/tick)
+  switch(st.phase){
+    case 'lobby': renderLobby(); break;
+    case 'question': if(lastPhaseKey!==key)renderQuestion(); break;
+    case 'reveal': renderReveal(); break;
+    case 'standby': renderStandby(); break;
+    case 'podium': renderPodium(); break;
+    case 'roulette': if(lastPhaseKey!==key)renderTie(); break;
+  }
+  lastPhaseKey=key;
+}
+
+function renderLobby(){
+  const qr = st.qr ? `<img class="qr" src="${st.qr}">` : '';
+  const url = st.joinUrl ? `<div class="join-info"><div class="muted">Entra desde tu celular a</div><div class="u">${st.joinUrl.replace(/^https?:\/\//,'')}</div></div>` : '';
+  el(`
+    <img class="owl" src="/assets/owl.png">
+    <div class="code-label">Código de sala</div>
+    <div class="code">${st.roomCode}</div>
+    ${(qr||url)?`<div class="join-row">${qr}${url}</div>`:''}
+    <div class="pcount" style="margin-top:18px">${st.playerCount} participantes conectados</div>
+    <div class="muted">Esperando a que inicie la trivia...</div>`);
+}
+
+function renderQuestion(){
+  const q=st.question; if(!q)return;
+  el(`
+    <div style="width:100%;max-width:1050px;display:flex;justify-content:space-between;align-items:center">
+      <div><span class="cat-badge">${q.category}</span> <span class="muted" style="margin-left:10px;font-size:20px">${q.practice?'🔥 Calentamiento (no puntúa)':'Pregunta '+q.displayNumber+' / '+q.realTotal}</span></div>
+      <div class="timer-ring" style="width:96px;height:96px">
+        <svg width="96" height="96"><circle cx="48" cy="48" r="40" stroke="rgba(255,255,255,.1)" stroke-width="8" fill="none"/>
+        <circle id="ring" cx="48" cy="48" r="40" stroke="var(--orange2)" stroke-width="8" fill="none"
+          stroke-linecap="round" stroke-dasharray="${2*Math.PI*40}" stroke-dashoffset="0"/></svg>
+        <div class="num" id="tnum">${st.timeLeft}</div>
+      </div>
+    </div>
+    <div class="q-text">${q.text}</div>
+    <div class="opts">
+      ${q.options.map((o,i)=>`<button class="opt c${i}" disabled><span class="ico">${LETTERS[i]}</span><span>${o}</span></button>`).join('')}
+    </div>
+    <div class="answered-bar"><span id="acount">0</span> de ${st.playerCount} respondieron
+      <div class="answered-fill"><i id="afill"></i></div></div>`);
+  updateRing();
+}
+socket.on('answered',d=>{
+  const ac=document.getElementById('acount'),af=document.getElementById('afill');
+  if(ac)ac.textContent=d.answered;
+  if(af)af.style.width=(d.total?d.answered/d.total*100:0)+'%';
+});
+function updateRing(){
+  if(!st||!st.question)return;
+  const ring=document.getElementById('ring'),tn=document.getElementById('tnum');
+  if(ring)ring.style.strokeDashoffset=2*Math.PI*40*(1-st.timeLeft/st.question.duration);
+  if(tn){tn.textContent=st.timeLeft; tn.style.color=st.timeLeft<=5?'var(--red)':'';}
+}
+
+function renderReveal(){
+  const q=st.question; if(!q)return;
+  if(q.practice){ renderPracticeReveal(q); return; }
+  const dist=q.distribution||q.options.map(()=>0);
+  el(`
+    <div style="width:100%;max-width:1050px"><span class="cat-badge">${q.category}</span> <span class="muted" style="margin-left:10px;font-size:20px">${q.practice?'🔥 Calentamiento':'Resultado · Pregunta '+q.displayNumber}</span></div>
+    <div class="q-text" style="margin:14px 0 22px">${q.text}</div>
+    <div class="opts">
+      ${q.options.map((o,i)=>`<button class="opt c${i} ${(q.correct||[]).includes(i)?'right':'dim'}" disabled>
+        <span class="ico">${LETTERS[i]}</span><span>${o}</span><span class="dist">${dist[i]}</span></button>`).join('')}
+    </div>`);
+}
+
+function renderPracticeReveal(q){
+  el(`
+    <img class="owl" src="/assets/owl.png" style="width:160px">
+    <div class="practice-spark">✨ ¡EXACTO! ✨</div>
+    <div class="practice-brand">TRIMAX</div>
+    <div class="sb-big" style="font-size:38px;margin-top:6px">¡Prepárense para la ronda de preguntas!</div>
+    <div class="muted" style="font-size:22px">Ahora sí: las ${q.realTotal} preguntas que puntúan 🏆</div>`);
+  confetti(170);
+}
+
+function renderStandby(){
+  const last = st.questionIndex+1>=st.totalQuestions;
+  const next = st.nextNumber;
+  const cq = st.question;
+  const completed = cq && cq.practice ? '🔥 Calentamiento completado' : `Pregunta ${cq?cq.displayNumber:''} de ${st.realTotal} completada`;
+  el(`
+    <img class="owl" src="/assets/owl.png" style="width:150px">
+    <div class="muted" style="font-size:20px">${completed}</div>
+    <div class="sb-big">${last?'¡Eso fue todo! 🎉':'Prepárate...'}</div>
+    <div class="muted" style="font-size:22px">${last?'A ver quién se lleva la corona 🏆':'La pregunta '+next+' está por venir'}</div>
+    ${last?'':'<div class="dots"><i></i><i></i><i></i></div>'}
+    <div class="lead" id="leadInline" style="margin-top:24px"></div>`);
+  renderLeaderInline();
+}
+function renderLeaderInline(){
+  const box=document.getElementById('leadInline'); if(!box)return;
+  box.innerHTML=`<div class="rank-list">${rank.slice(0,5).map((p,i)=>`
+    <div class="rank-item ${i===0?'top1':i===1?'top2':i===2?'top3':''}">
+      <div class="pos">${i+1}</div><div class="nm">${p.name}</div><div class="sc">${p.score}</div></div>`).join('')}</div>`;
+}
+
+function renderPodium(){
+  const top3=rank.slice(0,3);
+  const tie = st.tieNames&&st.tieNames.length>1;
+  el(`
+    <div class="podium-title">🏆 Resultados finales</div>
+    ${tie?`<div style="color:#f1c40f;font-weight:700;font-size:22px;margin-bottom:16px">⚡ Empate en el 1er lugar: ${st.tieNames.join(', ')}</div>`:''}
+    <div class="podium">
+      ${top3.map((p,i)=>`<div class="pod p${i+1}" style="animation-delay:${i*0.15}s">
+        <div class="av">${i===0?'👑':(i+1)}</div><div class="nm">${p.name}</div>
+        <div class="sc">${p.score} pts</div><div class="bar">${i+1}</div></div>`).join('')}
+    </div>`);
+  if(!tie)confetti(130);
+}
+
+function renderTie(){
+  el(`<div class="podium-title">🎡 Desempate</div>
+    <div class="muted" style="font-size:22px">Girando entre los empatados del 1er lugar...</div>
+    <div class="wheel-box" style="margin-top:20px"><div class="pointer">▼</div>
+      <div class="wheel" id="wheel"></div></div>
+    <div id="winnerBox" style="margin-top:20px"></div>`);
+  // pinta la rueda con los nombres del empate
+  paintWheel(st.tieNames||[]);
+}
+function paintWheel(names){
+  const w=document.getElementById('wheel'); if(!w||!names.length)return;
+  const cols=['#e74c3c','#3498db','#f1c40f','#2ecc71','#9b59b6','#e67e22'];
+  const seg=360/names.length;
+  w.style.background=`conic-gradient(${names.map((n,i)=>`${cols[i%cols.length]} ${i*seg}deg ${(i+1)*seg}deg`).join(',')})`;
+}
+function spinWheel(names,winnerIdx){
+  if(st)st.phase='roulette';
+  renderTie();
+  const w=document.getElementById('wheel');
+  const seg=360/names.length;
+  const targetMid=winnerIdx*seg+seg/2;
+  const finalRot=6*360+(360-targetMid);
+  setTimeout(()=>{ if(w)w.style.transform=`rotate(${finalRot}deg)`; },150);
+  setTimeout(()=>{
+    const wb=document.getElementById('winnerBox');
+    if(wb)wb.innerHTML=`<div class="winner-name">👑 ¡Gana ${names[winnerIdx]}!</div>`;
+    confetti(150);
+  },5400);
+}
+
+function confetti(n){
+  const cols=['#ea7a2c','#ffb347','#2ecc71','#3498db','#f1c40f','#9b59b6'];
+  for(let i=0;i<n;i++){const c=document.createElement('div');c.className='confetti';
+    c.style.left=Math.random()*100+'vw';c.style.background=cols[i%cols.length];
+    c.style.animation=`fall ${1.9+Math.random()*1.6}s linear ${Math.random()*.4}s forwards`;
+    document.body.appendChild(c);setTimeout(()=>c.remove(),3700);}
+}
+</script>
+</body>
+</html>

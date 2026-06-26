@@ -1,0 +1,7 @@
+node_modules
+npm-debug.log
+data/state.json
+data/*.tmp
+.git
+.env
+*.md

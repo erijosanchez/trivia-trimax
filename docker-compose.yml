@@ -1,0 +1,21 @@
+services:
+  trivia:
+    build: .
+    container_name: trivia-trimax
+    restart: unless-stopped
+    ports:
+      - "${PORT:-3000}:3000"
+    environment:
+      - PORT=3000
+      - ADMIN_TOKEN=${ADMIN_TOKEN:-trimax-admin}
+      - QUESTION_DURATION=${QUESTION_DURATION:-30}
+      - ROOM_CODE=${ROOM_CODE:-}
+      - PUBLIC_URL=${PUBLIC_URL:-}
+      - DATA_DIR=/app/data
+    volumes:
+      - ./data:/app/data
+    # Holgura de file descriptors para cientos de conexiones simultáneas
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536

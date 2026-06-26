@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trivia Trimax — Control</title>
+<link rel="stylesheet" href="/shared.css">
+<style>
+  .wrap{max-width:960px}
+  .topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+  .grid{display:grid;grid-template-columns:1fr 320px;gap:16px}
+  @media(max-width:820px){.grid{grid-template-columns:1fr}}
+  .big-code{font-size:40px;font-weight:800;letter-spacing:.12em;background:linear-gradient(135deg,var(--orange2),var(--orange));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .phase-name{font-size:13px;text-transform:uppercase;letter-spacing:.12em;color:var(--orange2);font-weight:700}
+  .q-preview{font-size:19px;font-weight:700;margin:8px 0 4px;line-height:1.3}
+  .correct-hint{font-size:14px;color:var(--green);margin-top:4px}
+  .controls{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+  .stat{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px}
+  .stat .s{background:rgba(255,255,255,.05);border:1px solid var(--card-br);border-radius:12px;padding:10px 16px;text-align:center;min-width:90px}
+  .stat .s b{font-size:24px;color:var(--orange2);display:block}
+  .stat .s span{font-size:12px;color:var(--muted)}
+  .mini-rank{max-height:340px;overflow:auto}
+  .login{max-width:360px;margin:0 auto}
+  .links{font-size:13px;color:var(--muted);margin-top:6px}
+  .links a{color:var(--orange2);text-decoration:none}
+  .progress{height:8px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:8px}
+  .progress i{display:block;height:100%;background:linear-gradient(90deg,var(--orange),var(--orange2));transition:width .3s}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <img class="logo" src="/assets/logo.png" alt="Trimax">
+    <div style="display:flex;align-items:center;gap:10px">
+      <button class="btn ghost sm hidden" id="resetBtn">↺ Reiniciar</button>
+      <span class="pill" id="conn"><span class="dot off"></span> desconectado</span>
+    </div>
+  </div>
+  <div id="view"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const socket=io();
+const LETTERS=['A','B','C','D','E'];
+const view=document.getElementById('view');
+let token=sessionStorage.getItem('trx_admin')||'';
+let st=null, rank=[], players={count:0,list:[]}, answered={answered:0,total:0}, authed=false;
+
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1800);}
+function act(action,payload){socket.emit('admin:action',{token,action,payload});}
+
+/* ---------- LOGIN ---------- */
+function renderLogin(err){
+  view.innerHTML=`
+    <div class="panel login center" style="padding:30px">
+      <img class="owl" src="/assets/owl.png" style="width:110px">
+      <h2 style="margin:8px 0">Panel del expositor</h2>
+      <input class="field" id="tk" type="password" placeholder="Token de admin" value="${token||''}">
+      ${err?`<div style="color:var(--red);font-size:14px">${err}</div>`:''}
+      <button class="btn block" id="go">Entrar</button>
+    </div>`;
+  document.getElementById('go').onclick=login;
+  document.getElementById('tk').addEventListener('keydown',e=>{if(e.key==='Enter')login();});
+}
+function login(){
+  token=document.getElementById('tk').value.trim();
+  sessionStorage.setItem('trx_admin',token);
+  socket.emit('admin:join',{token});
+}
+
+/* ---------- PANEL ---------- */
+function render(){
+  if(!authed){renderLogin();return;}
+  if(!st){view.innerHTML='<div class="center">Cargando...</div>';return;}
+  const q=st.question;
+  const last = st.questionIndex+1>=st.totalQuestions;
+  const tie = st.tieNames&&st.tieNames.length>1;
+
+  let phaseLabel='', preview='', controls='';
+  switch(st.phase){
+    case 'lobby':
+      phaseLabel='Lobby abierto';
+      preview=`<div class="muted">Comparte el código. Cuando todos estén dentro, lanza el calentamiento (🔥 no puntúa) y luego las ${st.realTotal} preguntas oficiales.</div>`;
+      controls=`<button class="btn" onclick="act('launch')">▶ Iniciar (🔥 calentamiento)</button>`;
+      break;
+    case 'question':
+      phaseLabel = q.practice ? '🔥 Calentamiento · EN VIVO' : `Pregunta ${q.displayNumber} de ${q.realTotal} · EN VIVO`;
+      preview=qPreview(q,false);
+      controls=`<button class="btn danger" onclick="act('close')">⏹ Cerrar pregunta y revelar</button>`;
+      break;
+    case 'reveal':
+      phaseLabel = q.practice ? 'Resultado · 🔥 Calentamiento' : `Resultado · Pregunta ${q.displayNumber}`;
+      preview=qPreview(q,true);
+      controls=`<button class="btn" onclick="act('standby')">Continuar → pantalla de espera</button>`;
+      break;
+    case 'standby':
+      phaseLabel='Pantalla de espera';
+      preview=`<div class="muted">${last?'Trivia terminada. Listo para el podio final.':'Aprovecha para tu show. Cuando quieras, lanza la siguiente pregunta.'}</div>`;
+      controls=last
+        ? `<button class="btn" onclick="act('podium')">🏁 Mostrar podio final</button>`
+        : `<button class="btn" onclick="act('launch')">▶ Lanzar pregunta ${st.nextNumber}</button>`;
+      break;
+    case 'podium':
+      phaseLabel='Podio final';
+      preview= tie
+        ? `<div class="correct-hint" style="color:#f1c40f">⚡ Empate en el 1er lugar: ${st.tieNames.join(', ')}</div>`
+        : `<div class="muted">Trivia finalizada 🎉</div>`;
+      controls= tie?`<button class="btn" onclick="act('spin')">🎡 Desempatar con ruleta</button>`:'';
+      break;
+    case 'roulette':
+      phaseLabel='Ruleta de desempate';
+      preview=`<div class="correct-hint" style="color:#f1c40f">🎡 ${st.rouletteWinner!=null&&st.tieNames?('Ganador: '+st.tieNames[st.rouletteWinner]):'Girando...'}</div>`;
+      controls='';
+      break;
+  }
+
+  const prog = st.question ? (st.question.practice ? 3 : st.question.displayNumber/st.realTotal*100) : 0;
+  const qStat = st.question ? (st.question.practice ? '🔥' : st.question.displayNumber+'/'+st.realTotal) : '0/'+st.realTotal;
+  view.innerHTML=`
+    <div class="grid">
+      <div class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:start">
+          <div><div class="code-label">Código de sala</div><div class="big-code">${st.roomCode}</div></div>
+          <div style="text-align:right"><div class="phase-name">${phaseLabel}</div>
+            ${st.phase==='question'?`<div style="font-size:34px;font-weight:800;color:${st.timeLeft<=5?'var(--red)':'var(--orange2)'}">${st.timeLeft}s</div>`:''}</div>
+        </div>
+        <div class="progress"><i style="width:${prog}%"></i></div>
+        <div style="margin-top:14px">${preview}</div>
+        <div class="stat">
+          <div class="s"><b>${players.count}</b><span>participantes</span></div>
+          ${st.phase==='question'||st.phase==='reveal'?`<div class="s"><b id="ansN">${answered.answered}</b><span>respondieron</span></div>`:''}
+          <div class="s"><b>${qStat}</b><span>preguntas</span></div>
+        </div>
+        <div class="controls">${controls}</div>
+        <div class="links" style="margin-top:14px">
+          Abre el <a href="/projector.html" target="_blank">🖥 Proyector</a> y arrástralo a la pantalla ampliada (pantalla completa con F11).
+          Los participantes entran en <a href="/" target="_blank">la pantalla de inicio</a>.
+        </div>
+      </div>
+      <div class="panel">
+        <div class="phase-name" style="margin-bottom:10px">🏆 Ranking en vivo</div>
+        <div class="mini-rank rank-list" id="miniRank"></div>
+      </div>
+    </div>`;
+  renderMiniRank();
+}
+
+function qPreview(q,reveal){
+  const corr = reveal ? (q.correct||[]) : (correctIdxLocal(q)||[]);
+  return `<div class="q-preview">${q.text}</div>
+    <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">
+    ${q.options.map((o,i)=>`<div style="font-size:14px;padding:7px 12px;border-radius:9px;
+      background:${reveal&&corr.includes(i)?'rgba(46,204,113,.18)':'rgba(255,255,255,.04)'};
+      border:1px solid ${reveal&&corr.includes(i)?'rgba(46,204,113,.5)':'var(--card-br)'}">
+      <b>${LETTERS[i]}.</b> ${o} ${reveal&&corr.includes(i)?' ✅':''}${reveal&&q.distribution?` <span class="muted">(${q.distribution[i]})</span>`:''}</div>`).join('')}
+    </div>
+    ${!reveal?`<div class="correct-hint">✓ Correcta${corr.length>1?'s':''}: ${corr.map(idx=>LETTERS[idx]).join(' / ')||'?'} — sólo tú la ves</div>`:''}`;
+}
+// El servidor envía la clave de respuestas SÓLO al admin autenticado (cada entrada es un array)
+let LOCAL_CORRECT = [];
+function correctIdxLocal(q){ return LOCAL_CORRECT[q.index]||[]; }
+
+function renderMiniRank(){
+  const box=document.getElementById('miniRank'); if(!box)return;
+  if(!rank.length){box.innerHTML='<div class="muted" style="font-size:13px">Aún sin puntajes</div>';return;}
+  box.innerHTML=rank.slice(0,12).map((p,i)=>`
+    <div class="rank-item ${i===0?'top1':i===1?'top2':i===2?'top3':''}">
+      <div class="pos">${i+1}</div><div class="nm">${p.name}</div><div class="sc">${p.score}</div></div>`).join('');
+}
+
+function confirmReset(){
+  if(confirm('¿Reiniciar la trivia? Se borran puntajes y participantes. (El código se mantiene)')) act('reset');
+}
+
+/* ---------- Socket ---------- */
+socket.on('connect',()=>{document.getElementById('conn')?.replaceChildren();const c=document.getElementById('conn');if(c)c.innerHTML='<span class="dot"></span> conectado';if(token)socket.emit('admin:join',{token});});
+socket.on('disconnect',()=>{const c=document.getElementById('conn');if(c)c.innerHTML='<span class="dot off"></span> reconectando...';});
+socket.on('admin:ok',()=>{authed=true;const rb=document.getElementById('resetBtn');if(rb){rb.classList.remove('hidden');rb.onclick=confirmReset;}render();});
+socket.on('admin:key',(key)=>{LOCAL_CORRECT=key;if(authed&&st)render();});
+socket.on('admin:denied',()=>{authed=false;renderLogin('Token incorrecto.');});
+socket.on('state',s=>{st=s;if(authed)render();});
+socket.on('ranking',r=>{rank=r;renderMiniRank();});
+socket.on('players',p=>{players=p;if(authed&&st)render();});
+socket.on('answered',a=>{answered=a;const n=document.getElementById('ansN');if(n)n.textContent=a.answered;});
+socket.on('tick',d=>{if(st){st.timeLeft=d.timeLeft;if(authed&&st.phase==='question')render();}});
+
+if(token)socket.emit('admin:join',{token}); else renderLogin();
+</script>
+</body>
+</html>
