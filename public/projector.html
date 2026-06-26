@@ -33,6 +33,34 @@
   .winner-name{font-size:60px}
   .wheel{width:420px;height:420px}.wheel-box{width:420px;height:420px}.pointer{font-size:44px}
   .pcount{font-size:24px;color:var(--orange2);font-weight:800}
+  /* ----- Lobby (pantalla de bienvenida con QR) ----- */
+  .lobby{display:flex;flex-direction:column;align-items:center;gap:30px;width:100%}
+  .lobby-head{display:flex;align-items:center;gap:24px}
+  .lobby-head .owl{width:118px;margin:0}
+  .lobby-title{font-size:46px;font-weight:800;text-align:left;line-height:1.05;
+    background:linear-gradient(135deg,var(--orange2),var(--orange));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .lobby-sub{font-size:21px;color:var(--muted);text-align:left;margin-top:8px}
+  .lobby-grid{display:flex;flex-wrap:wrap;gap:26px;align-items:stretch;justify-content:center}
+  .lobby-grid .panel{padding:32px 38px;display:flex;flex-direction:column;justify-content:center}
+  .qr-card{align-items:center;text-align:center}
+  .qr-card .qr{width:300px;height:300px;border-radius:20px;background:#fff;padding:14px}
+  .qr-cap{font-size:16px;color:var(--muted);text-transform:uppercase;letter-spacing:.16em;margin-bottom:18px}
+  .qr-url{font-size:23px;font-weight:700;color:var(--orange2);margin-top:18px}
+  .join-card{align-items:flex-start;min-width:430px}
+  .join-card .code-label{font-size:15px}
+  .join-card .code{font-size:78px;margin:2px 0 26px;letter-spacing:.1em}
+  .steps{list-style:none;display:flex;flex-direction:column;gap:18px;width:100%}
+  .steps li{display:flex;align-items:center;gap:15px;font-size:22px;color:var(--txt)}
+  .steps li .n{width:40px;height:40px;flex-shrink:0;border-radius:50%;font-size:19px;font-weight:800;
+    background:rgba(234,122,44,.16);border:1px solid rgba(234,122,44,.45);color:var(--orange2);
+    display:flex;align-items:center;justify-content:center}
+  .steps li b{color:var(--orange2)}
+  .lobby-foot{display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:4px}
+  .pcount-pill{display:inline-flex;align-items:center;gap:9px;font-size:23px;padding:11px 24px;border-radius:999px;
+    background:rgba(46,204,113,.12);border:1px solid rgba(46,204,113,.35)}
+  .pcount-pill b{color:var(--green);font-size:27px;font-variant-numeric:tabular-nums}
+  .waiting{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:19px}
+  .waiting .dots{margin:0}
   /* Revelado del calentamiento (marca TRIMAX en pantalla grande) */
   .practice-spark{font-size:42px;font-weight:800;color:var(--orange2);letter-spacing:.05em;animation:fadeIn .5s}
   .practice-brand{font-size:118px;font-weight:800;letter-spacing:.12em;line-height:1;margin:8px 0 4px;
@@ -65,6 +93,8 @@ socket.on('state',s=>{ st=s; document.getElementById('roomPill').textContent='Sa
 socket.on('ranking',r=>{ rank=r; if(st&&(st.phase==='standby'||st.phase==='reveal'))renderLeaderInline(); });
 socket.on('tick',d=>{ if(st)st.timeLeft=d.timeLeft; updateRing(); });
 socket.on('roulette',d=>spinWheel(d.names,d.winnerIndex));
+// Contador de participantes en vivo en el lobby (sin re-render del QR)
+socket.on('players',p=>{ const e=document.getElementById('pcount'); if(e)e.textContent=p.count; });
 
 function phaseKey(){return st?st.phase+':'+st.questionIndex:'';}
 
@@ -73,7 +103,7 @@ function render(){
   const key=phaseKey();
   // evita re-render que reinicie animaciones de la misma fase (salvo ranking/tick)
   switch(st.phase){
-    case 'lobby': renderLobby(); break;
+    case 'lobby': { const cur=document.querySelector('.join-card .code'); if(lastPhaseKey!==key||!cur||cur.textContent!==st.roomCode)renderLobby(); break; }
     case 'question': if(lastPhaseKey!==key)renderQuestion(); break;
     case 'reveal': renderReveal(); break;
     case 'standby': renderStandby(); break;
@@ -84,15 +114,43 @@ function render(){
 }
 
 function renderLobby(){
-  const qr = st.qr ? `<img class="qr" src="${st.qr}">` : '';
-  const url = st.joinUrl ? `<div class="join-info"><div class="muted">Entra desde tu celular a</div><div class="u">${st.joinUrl.replace(/^https?:\/\//,'')}</div></div>` : '';
+  const urlText = st.joinUrl ? st.joinUrl.replace(/^https?:\/\//,'') : '';
+  const qrCard = st.qr ? `
+      <div class="panel qr-card">
+        <div class="qr-cap">Escanea para entrar</div>
+        <img class="qr" src="${st.qr}">
+        ${urlText?`<div class="qr-url">${urlText}</div>`:''}
+      </div>` : '';
+  const step1 = st.qr
+    ? 'Escanea el código QR'
+    : (urlText ? `Entra a <b>${urlText}</b>` : 'Abre la web de la trivia en tu celular');
   el(`
-    <img class="owl" src="/assets/owl.png">
-    <div class="code-label">Código de sala</div>
-    <div class="code">${st.roomCode}</div>
-    ${(qr||url)?`<div class="join-row">${qr}${url}</div>`:''}
-    <div class="pcount" style="margin-top:18px">${st.playerCount} participantes conectados</div>
-    <div class="muted">Esperando a que inicie la trivia...</div>`);
+    <div class="lobby">
+      <div class="lobby-head">
+        <img class="owl" src="/assets/owl.png">
+        <div>
+          <div class="lobby-title">¡Bienvenidos a la Trivia Trimax!</div>
+          <div class="lobby-sub">Escanea, ingresa tu nombre y compite por el primer lugar 🏆</div>
+        </div>
+      </div>
+      <div class="lobby-grid">
+        ${qrCard}
+        <div class="panel join-card">
+          <div class="code-label">Código de sala</div>
+          <div class="code">${st.roomCode}</div>
+          <ol class="steps">
+            <li><span class="n">1</span> ${step1}</li>
+            <li><span class="n">2</span> Escribe el código <b>${st.roomCode}</b></li>
+            <li><span class="n">3</span> Pon tu nombre y ¡a jugar!</li>
+          </ol>
+        </div>
+      </div>
+      <div class="lobby-foot">
+        <span class="pcount-pill"><b id="pcount">${st.playerCount}</b> participantes conectados</span>
+        <span class="waiting">Esperando a que el expositor inicie la trivia
+          <span class="dots"><i></i><i></i><i></i></span></span>
+      </div>
+    </div>`);
 }
 
 function renderQuestion(){
