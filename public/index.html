@@ -1,223 +1,267 @@
 <!DOCTYPE html>
 <html lang="es">
+
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="theme-color" content="#0a0a12">
-<title>Trivia Trimax</title>
-<link rel="stylesheet" href="/shared.css">
-<style>
-  .wrap{max-width:480px}
-  .topbar{display:flex;justify-content:center;padding:6px 0 14px}
-  .owl{width:120px}
-  .code{font-size:30px}
-  .q-text{font-size:20px;margin:10px 0 16px}
-  .opts{grid-template-columns:1fr}
-  .opt{min-height:64px;font-size:16px}
-  .you-pill{margin-top:10px;font-size:14px}
-  .me-score{font-size:15px;color:var(--orange2);font-weight:700}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#0a0a12">
+  <title>Trivia Trimax</title>
+  <link rel="icon" type="image/png" href="/assets/fv.png">
+  <link rel="apple-touch-icon" href="/assets/fv.png">
+  <link rel="stylesheet" href="/shared.css">
+  <style>
+    .wrap {
+      max-width: 480px
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: center;
+      padding: 6px 0 14px
+    }
+
+    .owl {
+      width: 120px
+    }
+
+    .code {
+      font-size: 30px
+    }
+
+    .q-text {
+      font-size: 20px;
+      margin: 10px 0 16px
+    }
+
+    .opts {
+      grid-template-columns: 1fr
+    }
+
+    .opt {
+      min-height: 64px;
+      font-size: 16px
+    }
+
+    .you-pill {
+      margin-top: 10px;
+      font-size: 14px
+    }
+
+    .me-score {
+      font-size: 15px;
+      color: var(--orange2);
+      font-weight: 700
+    }
+  </style>
 </head>
+
 <body>
-<div class="wrap">
-  <div class="topbar"><img class="logo" src="/assets/logo.png" alt="Trimax"></div>
-  <div id="app" class="center"></div>
-</div>
-<div class="overlay" id="overlay"><div class="fb-card" id="fbCard"></div></div>
+  <div class="wrap">
+    <div class="topbar"><img class="logo" src="/assets/logo.png" alt="Trimax"></div>
+    <div id="app" class="center"></div>
+  </div>
+  <div class="overlay" id="overlay">
+    <div class="fb-card" id="fbCard"></div>
+  </div>
 
-<script src="/socket.io/socket.io.js"></script>
-<script>
-const socket = io();
-const LETTERS=['A','B','C','D','E'];
-const app=document.getElementById('app');
-let me={ id:localStorage.getItem('trx_pid')||null, name:localStorage.getItem('trx_name')||'', code:localStorage.getItem('trx_code')||'' };
-let st=null, locked=null;
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+    const LETTERS = ['A', 'B', 'C', 'D', 'E'];
+    const app = document.getElementById('app');
+    let me = { id: localStorage.getItem('trx_pid') || null, name: localStorage.getItem('trx_name') || '', code: localStorage.getItem('trx_code') || '' };
+    let st = null, locked = null;
 
-const el=(h)=>{app.innerHTML=h;};
+    const el = (h) => { app.innerHTML = h; };
 
-/* ---------- JOIN ---------- */
-function renderJoin(err){
-  el(`
+    /* ---------- JOIN ---------- */
+    function renderJoin(err) {
+      el(`
     <img class="owl" src="/assets/owl.png">
     <div class="code-label">Trivia Trimax</div>
     <h2 style="font-size:22px">Únete a la sala</h2>
-    <input class="field" id="code" placeholder="Código (ej. TRX-1234)" value="${me.code||''}" autocomplete="off" maxlength="12">
-    <input class="field" id="name" placeholder="Tu nombre" value="${me.name||''}" autocomplete="off" maxlength="24">
-    ${err?`<div style="color:var(--red);font-size:14px">${err}</div>`:''}
-    <button class="btn block" id="joinBtn">Entrar a la sala</button>
+    <input class="field" id="code" placeholder="Código (ej. TRX-1234)" value="${me.code || ''}" autocomplete="off" maxlength="12">
+    <input class="field" id="name" placeholder="Tu nombre" value="${me.name || ''}" autocomplete="off" maxlength="24">
+    ${err ? `<div style="color:var(--red);font-size:14px">${err}</div>` : ''}
+    <button class="block btn" id="joinBtn">Entrar a la sala</button>
     <div class="muted" style="font-size:12px;margin-top:6px">Usa tu datos móviles para mejor conexión 📶</div>`);
-  document.getElementById('joinBtn').onclick=doJoin;
-  document.getElementById('name').addEventListener('keydown',e=>{if(e.key==='Enter')doJoin();});
-}
-function doJoin(){
-  const code=document.getElementById('code').value.trim();
-  const name=document.getElementById('name').value.trim();
-  if(!code||!name){renderJoin('Completa el código y tu nombre.');return;}
-  socket.emit('player:join',{code,name,playerId:me.id},(res)=>{
-    if(res&&res.error){renderJoin(res.error);return;}
-    if(res&&res.ok){
-      me.id=res.playerId; me.name=res.name; me.code=code;
-      localStorage.setItem('trx_pid',me.id);
-      localStorage.setItem('trx_name',me.name);
-      localStorage.setItem('trx_code',me.code);
-      render();
+      document.getElementById('joinBtn').onclick = doJoin;
+      document.getElementById('name').addEventListener('keydown', e => { if (e.key === 'Enter') doJoin(); });
     }
-  });
-}
+    function doJoin() {
+      const code = document.getElementById('code').value.trim();
+      const name = document.getElementById('name').value.trim();
+      if (!code || !name) { renderJoin('Completa el código y tu nombre.'); return; }
+      socket.emit('player:join', { code, name, playerId: me.id }, (res) => {
+        if (res && res.error) { renderJoin(res.error); return; }
+        if (res && res.ok) {
+          me.id = res.playerId; me.name = res.name; me.code = code;
+          localStorage.setItem('trx_pid', me.id);
+          localStorage.setItem('trx_name', me.name);
+          localStorage.setItem('trx_code', me.code);
+          render();
+        }
+      });
+    }
 
-/* ---------- RENDER POR FASE ---------- */
-function render(){
-  if(!me.id){renderJoin();return;}
-  if(!st){renderWait('Conectando...');return;}
-  switch(st.phase){
-    case 'lobby': renderLobby(); break;
-    case 'question': renderQuestion(); break;
-    case 'reveal': renderReveal(); break;
-    case 'standby': renderStandby(); break;
-    case 'podium': case 'roulette': renderEnd(); break;
-    default: renderWait('Espera...');
-  }
-}
-function renderWait(t){el(`<img class="owl" src="/assets/owl.png"><div class="sb-big" style="font-size:24px">${t}</div>`);}
+    /* ---------- RENDER POR FASE ---------- */
+    function render() {
+      if (!me.id) { renderJoin(); return; }
+      if (!st) { renderWait('Conectando...'); return; }
+      switch (st.phase) {
+        case 'lobby': renderLobby(); break;
+        case 'question': renderQuestion(); break;
+        case 'reveal': renderReveal(); break;
+        case 'standby': renderStandby(); break;
+        case 'podium': case 'roulette': renderEnd(); break;
+        default: renderWait('Espera...');
+      }
+    }
+    function renderWait(t) { el(`<img class="owl" src="/assets/owl.png"><div class="sb-big" style="font-size:24px">${t}</div>`); }
 
-function renderLobby(){
-  el(`
+    function renderLobby() {
+      el(`
     <img class="owl" src="/assets/owl.png">
     <div class="you-pill pill">✅ ${me.name}, ya estás dentro</div>
     <div class="sb-big" style="font-size:26px;margin-top:8px">¡Listo!</div>
     <div class="muted">Espera a que el expositor inicie la trivia</div>
     <div class="dots"><i></i><i></i><i></i></div>
     <div class="muted" style="font-size:13px;margin-top:10px">${st.playerCount} participantes conectados</div>`);
-}
+    }
 
-function renderQuestion(){
-  const q=st.question; if(!q){renderWait('Cargando pregunta...');return;}
-  const already = locked!=null;
-  el(`
+    function renderQuestion() {
+      const q = st.question; if (!q) { renderWait('Cargando pregunta...'); return; }
+      const already = locked != null;
+      el(`
     <div style="width:100%;display:flex;justify-content:space-between;align-items:center">
       <span class="cat-badge">${q.category}</span>
       <div class="timer-ring" style="width:54px;height:54px">
         <svg width="54" height="54"><circle cx="27" cy="27" r="22" stroke="rgba(255,255,255,.1)" stroke-width="5" fill="none"/>
         <circle id="ring" cx="27" cy="27" r="22" stroke="var(--orange2)" stroke-width="5" fill="none"
-          stroke-linecap="round" stroke-dasharray="${2*Math.PI*22}" stroke-dashoffset="0"/></svg>
+          stroke-linecap="round" stroke-dasharray="${2 * Math.PI * 22}" stroke-dashoffset="0"/></svg>
         <div class="num" id="tnum" style="font-size:18px">${st.timeLeft}</div>
       </div>
     </div>
-    <div class="muted" style="align-self:flex-start;font-size:13px;margin-top:6px">${q.practice?'🔥 Pregunta de calentamiento (no puntúa)':'Pregunta '+q.displayNumber+' de '+q.realTotal}</div>
+    <div class="muted" style="align-self:flex-start;font-size:13px;margin-top:6px">${q.practice ? '🔥 Pregunta de calentamiento (no puntúa)' : 'Pregunta ' + q.displayNumber + ' de ' + q.realTotal}</div>
     <div class="q-text">${q.text}</div>
     <div class="opts" id="opts">
-      ${q.options.map((o,i)=>`<button class="opt c${i}" data-i="${i}"><span class="ico">${LETTERS[i]}</span><span>${o}</span></button>`).join('')}
+      ${q.options.map((o, i) => `<button class="opt c${i}" data-i="${i}"><span class="ico">${LETTERS[i]}</span><span>${o}</span></button>`).join('')}
     </div>
-    <div id="lockMsg" class="muted" style="margin-top:14px">${already?'✅ Respuesta enviada. Espera el resultado...':'Toca tu respuesta'}</div>`);
-  drawRing(st.timeLeft,q.duration);
-  document.querySelectorAll('#opts .opt').forEach(b=>{
-    if(already){b.disabled=true;if(+b.dataset.i===locked)b.classList.add('mine');}
-    b.onclick=()=>sendAnswer(+b.dataset.i,q.index);
-  });
-}
-function sendAnswer(i,index){
-  if(locked!=null)return;
-  socket.emit('player:answer',{index,option:i});
-  // optimista: bloquear UI
-  document.querySelectorAll('#opts .opt').forEach(b=>{b.disabled=true;if(+b.dataset.i===i)b.classList.add('mine');});
-  const lm=document.getElementById('lockMsg'); if(lm)lm.textContent='✅ Respuesta enviada. Espera el resultado...';
-}
+    <div id="lockMsg" class="muted" style="margin-top:14px">${already ? '✅ Respuesta enviada. Espera el resultado...' : 'Toca tu respuesta'}</div>`);
+      drawRing(st.timeLeft, q.duration);
+      document.querySelectorAll('#opts .opt').forEach(b => {
+        if (already) { b.disabled = true; if (+b.dataset.i === locked) b.classList.add('mine'); }
+        b.onclick = () => sendAnswer(+b.dataset.i, q.index);
+      });
+    }
+    function sendAnswer(i, index) {
+      if (locked != null) return;
+      socket.emit('player:answer', { index, option: i });
+      // optimista: bloquear UI
+      document.querySelectorAll('#opts .opt').forEach(b => { b.disabled = true; if (+b.dataset.i === i) b.classList.add('mine'); });
+      const lm = document.getElementById('lockMsg'); if (lm) lm.textContent = '✅ Respuesta enviada. Espera el resultado...';
+    }
 
-function renderReveal(){
-  const q=st.question; if(!q){renderWait('...');return;}
-  el(`
-    <div class="muted" style="font-size:13px">${q.practice?'🔥 Calentamiento':'Resultado · Pregunta '+q.displayNumber}</div>
+    function renderReveal() {
+      const q = st.question; if (!q) { renderWait('...'); return; }
+      el(`
+    <div class="muted" style="font-size:13px">${q.practice ? '🔥 Calentamiento' : 'Resultado · Pregunta ' + q.displayNumber}</div>
     <div class="q-text" style="font-size:18px;margin:8px 0 14px">${q.text}</div>
     <div class="opts" id="opts">
-      ${q.options.map((o,i)=>`<button class="opt c${i} ${(q.correct||[]).includes(i)?'right':'dim'} ${i===locked?'mine':''}" disabled>
+      ${q.options.map((o, i) => `<button class="opt c${i} ${(q.correct || []).includes(i) ? 'right' : 'dim'} ${i === locked ? 'mine' : ''}" disabled>
         <span class="ico">${LETTERS[i]}</span><span>${o}</span></button>`).join('')}
     </div>
     <div class="me-score" style="margin-top:14px" id="meScore"></div>`);
-}
+    }
 
-function renderStandby(){
-  const next = st.nextNumber;
-  const last = st.questionIndex+1>=st.totalQuestions;
-  el(`
+    function renderStandby() {
+      const next = st.nextNumber;
+      const last = st.questionIndex + 1 >= st.totalQuestions;
+      el(`
     <img class="owl" src="/assets/owl.png">
-    <div class="sb-big" style="font-size:26px">${last?'¡Eso fue todo! 🎉':'Prepárate...'}</div>
-    <div class="muted">${last?'Mira la pantalla para ver el podio':'La pregunta '+next+' está por venir'}</div>
-    ${last?'':'<div class="dots"><i></i><i></i><i></i></div>'}
+    <div class="sb-big" style="font-size:26px">${last ? '¡Eso fue todo! 🎉' : 'Prepárate...'}</div>
+    <div class="muted">${last ? 'Mira la pantalla para ver el podio' : 'La pregunta ' + next + ' está por venir'}</div>
+    ${last ? '' : '<div class="dots"><i></i><i></i><i></i></div>'}
     <div class="me-score" id="meScore" style="margin-top:8px"></div>`);
-}
+    }
 
-function renderEnd(){
-  el(`
+    function renderEnd() {
+      el(`
     <img class="owl" src="/assets/owl.png">
     <div class="sb-big" style="font-size:28px">¡Gracias por jugar! 🏆</div>
     <div class="muted">Mira la pantalla grande para el podio final</div>
     <div class="me-score" id="meScore" style="margin-top:8px"></div>`);
-}
+    }
 
-/* ---------- Cronómetro ---------- */
-function drawRing(tl,dur){
-  const ring=document.getElementById('ring'); if(!ring)return;
-  const circ=2*Math.PI*22;
-  ring.style.strokeDashoffset=circ*(1-tl/dur);
-  const tn=document.getElementById('tnum');
-  if(tn&&tl<=5)tn.style.color='var(--red)';
-}
+    /* ---------- Cronómetro ---------- */
+    function drawRing(tl, dur) {
+      const ring = document.getElementById('ring'); if (!ring) return;
+      const circ = 2 * Math.PI * 22;
+      ring.style.strokeDashoffset = circ * (1 - tl / dur);
+      const tn = document.getElementById('tnum');
+      if (tn && tl <= 5) tn.style.color = 'var(--red)';
+    }
 
-/* ---------- Feedback (la animación) ---------- */
-function showFeedback(d){
-  const ov=document.getElementById('overlay'),card=document.getElementById('fbCard');
-  // Pregunta de calentamiento: animación especial de marca, sin puntaje.
-  if(d.practice){
-    const got=d.correct;
-    card.className='fb-card practice';
-    card.innerHTML=`<div class="fb-emoji">${got?'✨':'🦉'}</div>
-      <div class="fb-title ok">${got?'¡EXACTO!':'¡Era TRIMAX!'}</div>
+    /* ---------- Feedback (la animación) ---------- */
+    function showFeedback(d) {
+      const ov = document.getElementById('overlay'), card = document.getElementById('fbCard');
+      // Pregunta de calentamiento: animación especial de marca, sin puntaje.
+      if (d.practice) {
+        const got = d.correct;
+        card.className = 'fb-card practice';
+        card.innerHTML = `<div class="fb-emoji">${got ? '✨' : '🦉'}</div>
+      <div class="fb-title ok">${got ? '¡EXACTO!' : '¡Era TRIMAX!'}</div>
       <div class="fb-brand">TRIMAX</div>
       <div class="fb-sub">Ahora prepárate para la ronda de preguntas…</div>`;
-    ov.classList.add('show'); confetti(90);
-    setTimeout(()=>ov.classList.remove('show'),3800);
-    return;
-  }
-  const ok=d.correct;
-  card.className='fb-card '+(ok?'ok':'no');
-  card.innerHTML=`<div class="fb-emoji">${ok?'🎉':(d.answered?'😵':'⌛')}</div>
-    <div class="fb-title ${ok?'ok':'no'}">${ok?'¡CORRECTO!':(d.answered?'¡Uy, fallaste!':'No respondiste')}</div>
-    ${ok?`<div class="fb-pts">+${d.points} pts</div>`:`<div class="fb-pts" style="color:var(--muted)">+0 pts</div>`}
+        ov.classList.add('show'); confetti(90);
+        setTimeout(() => ov.classList.remove('show'), 3800);
+        return;
+      }
+      const ok = d.correct;
+      card.className = 'fb-card ' + (ok ? 'ok' : 'no');
+      card.innerHTML = `<div class="fb-emoji">${ok ? '🎉' : (d.answered ? '😵' : '⌛')}</div>
+    <div class="fb-title ${ok ? 'ok' : 'no'}">${ok ? '¡CORRECTO!' : (d.answered ? '¡Uy, fallaste!' : 'No respondiste')}</div>
+    ${ok ? `<div class="fb-pts">+${d.points} pts</div>` : `<div class="fb-pts" style="color:var(--muted)">+0 pts</div>`}
     <div class="muted" style="margin-top:6px">Vas en el puesto #${d.rank} · ${d.totalScore} pts</div>`;
-  ov.classList.add('show'); if(ok)confetti(40);
-  setTimeout(()=>ov.classList.remove('show'),2200);
-  // marca el score en la vista
-  setTimeout(()=>{const m=document.getElementById('meScore');if(m)m.textContent=`Puesto #${d.rank} · ${d.totalScore} pts`;},300);
-}
+      ov.classList.add('show'); if (ok) confetti(40);
+      setTimeout(() => ov.classList.remove('show'), 2200);
+      // marca el score en la vista
+      setTimeout(() => { const m = document.getElementById('meScore'); if (m) m.textContent = `Puesto #${d.rank} · ${d.totalScore} pts`; }, 300);
+    }
 
-function confetti(n){
-  const cols=['#ea7a2c','#ffb347','#2ecc71','#3498db','#f1c40f'];
-  for(let i=0;i<n;i++){const c=document.createElement('div');c.className='confetti';
-    c.style.left=Math.random()*100+'vw';c.style.background=cols[i%cols.length];
-    c.style.animation=`fall ${1.8+Math.random()*1.4}s linear ${Math.random()*.3}s forwards`;
-    document.body.appendChild(c);setTimeout(()=>c.remove(),3400);}
-}
+    function confetti(n) {
+      const cols = ['#ea7a2c', '#ffb347', '#2ecc71', '#3498db', '#f1c40f'];
+      for (let i = 0; i < n; i++) {
+        const c = document.createElement('div'); c.className = 'confetti';
+        c.style.left = Math.random() * 100 + 'vw'; c.style.background = cols[i % cols.length];
+        c.style.animation = `fall ${1.8 + Math.random() * 1.4}s linear ${Math.random() * .3}s forwards`;
+        document.body.appendChild(c); setTimeout(() => c.remove(), 3400);
+      }
+    }
 
-/* ---------- Socket ---------- */
-socket.on('connect',()=>{ if(me.id&&me.code){socket.emit('player:join',{code:me.code,name:me.name,playerId:me.id},()=>{});} });
-socket.on('state',(s)=>{
-  const prevPhase=st&&st.phase, prevQ=st&&st.questionIndex;
-  st=s;
-  if(s.phase==='question'&&(prevPhase!=='question'||prevQ!==s.questionIndex))locked=null;
-  render();
-});
-socket.on('answer:ack',(d)=>{locked=d.option; if(st&&st.phase==='question')render();});
-socket.on('feedback',(d)=>{ showFeedback(d); });
-// El expositor reinició: limpiamos la sesión local y recargamos para volver a entrar.
-socket.on('session:reset',()=>{
-  localStorage.removeItem('trx_pid');   // el nombre y el código se mantienen para reingresar rápido
-  location.reload();
-});
-socket.on('tick',(d)=>{ if(st)st.timeLeft=d.timeLeft; const tn=document.getElementById('tnum');
-  if(tn){tn.textContent=d.timeLeft; if(d.timeLeft<=5)tn.style.color='var(--red)';}
-  const ring=document.getElementById('ring'); if(ring&&st.question){ring.style.strokeDashoffset=2*Math.PI*22*(1-d.timeLeft/st.question.duration);} });
+    /* ---------- Socket ---------- */
+    socket.on('connect', () => { if (me.id && me.code) { socket.emit('player:join', { code: me.code, name: me.name, playerId: me.id }, () => { }); } });
+    socket.on('state', (s) => {
+      const prevPhase = st && st.phase, prevQ = st && st.questionIndex;
+      st = s;
+      if (s.phase === 'question' && (prevPhase !== 'question' || prevQ !== s.questionIndex)) locked = null;
+      render();
+    });
+    socket.on('answer:ack', (d) => { locked = d.option; if (st && st.phase === 'question') render(); });
+    socket.on('feedback', (d) => { showFeedback(d); });
+    // El expositor reinició: limpiamos la sesión local y recargamos para volver a entrar.
+    socket.on('session:reset', () => {
+      localStorage.removeItem('trx_pid');   // el nombre y el código se mantienen para reingresar rápido
+      location.reload();
+    });
+    socket.on('tick', (d) => {
+      if (st) st.timeLeft = d.timeLeft; const tn = document.getElementById('tnum');
+      if (tn) { tn.textContent = d.timeLeft; if (d.timeLeft <= 5) tn.style.color = 'var(--red)'; }
+      const ring = document.getElementById('ring'); if (ring && st.question) { ring.style.strokeDashoffset = 2 * Math.PI * 22 * (1 - d.timeLeft / st.question.duration); }
+    });
 
-render();
-</script>
+    render();
+  </script>
 </body>
+
 </html>
