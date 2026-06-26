@@ -131,7 +131,7 @@
 
     function renderQuestion() {
       const q = st.question; if (!q) { renderWait('Cargando pregunta...'); return; }
-      const already = locked != null;
+      const chosen = locked != null;
       el(`
     <div style="width:100%;display:flex;justify-content:space-between;align-items:center">
       <span class="cat-badge">${q.category}</span>
@@ -145,21 +145,21 @@
     <div class="muted" style="align-self:flex-start;font-size:13px;margin-top:6px">${q.practice ? '🔥 Pregunta de calentamiento (no puntúa)' : 'Pregunta ' + q.displayNumber + ' de ' + q.realTotal}</div>
     <div class="q-text">${q.text}</div>
     <div class="opts" id="opts">
-      ${q.options.map((o, i) => `<button class="opt c${i}" data-i="${i}"><span class="ico">${LETTERS[i]}</span><span>${o}</span></button>`).join('')}
+      ${q.options.map((o, i) => `<button class="opt c${i} ${i === locked ? 'mine' : ''}" data-i="${i}"><span class="ico">${LETTERS[i]}</span><span>${o}</span></button>`).join('')}
     </div>
-    <div id="lockMsg" class="muted" style="margin-top:14px">${already ? '✅ Respuesta enviada. Espera el resultado...' : 'Toca tu respuesta'}</div>`);
+    <div id="lockMsg" class="muted" style="margin-top:14px">${chosen ? '✅ Elegiste ' + LETTERS[locked] + ' · puedes cambiarla hasta que acabe el tiempo' : 'Toca tu respuesta (puedes cambiarla mientras quede tiempo)'}</div>`);
       drawRing(st.timeLeft, q.duration);
       document.querySelectorAll('#opts .opt').forEach(b => {
-        if (already) { b.disabled = true; if (+b.dataset.i === locked) b.classList.add('mine'); }
         b.onclick = () => sendAnswer(+b.dataset.i, q.index);
       });
     }
     function sendAnswer(i, index) {
-      if (locked != null) return;
+      if (i === locked) return;          // ya está elegida esa
+      locked = i;
       socket.emit('player:answer', { index, option: i });
-      // optimista: bloquear UI
-      document.querySelectorAll('#opts .opt').forEach(b => { b.disabled = true; if (+b.dataset.i === i) b.classList.add('mine'); });
-      const lm = document.getElementById('lockMsg'); if (lm) lm.textContent = '✅ Respuesta enviada. Espera el resultado...';
+      // optimista: resalta la nueva selección (sin bloquear, se puede volver a cambiar)
+      document.querySelectorAll('#opts .opt').forEach(b => b.classList.toggle('mine', +b.dataset.i === i));
+      const lm = document.getElementById('lockMsg'); if (lm) lm.textContent = '✅ Elegiste ' + LETTERS[i] + ' · puedes cambiarla hasta que acabe el tiempo';
     }
 
     function renderReveal() {
@@ -247,7 +247,14 @@
       if (s.phase === 'question' && (prevPhase !== 'question' || prevQ !== s.questionIndex)) locked = null;
       render();
     });
-    socket.on('answer:ack', (d) => { locked = d.option; if (st && st.phase === 'question') render(); });
+    socket.on('answer:ack', (d) => {
+      locked = d.option;
+      const opts = document.querySelectorAll('#opts .opt');
+      if (opts.length) {  // refleja la selección sin re-render (evita parpadeo al cambiar)
+        opts.forEach(b => b.classList.toggle('mine', +b.dataset.i === locked));
+        const lm = document.getElementById('lockMsg'); if (lm) lm.textContent = '✅ Elegiste ' + LETTERS[locked] + ' · puedes cambiarla hasta que acabe el tiempo';
+      } else if (st && st.phase === 'question') render();  // p.ej. al reconectar
+    });
     socket.on('feedback', (d) => { showFeedback(d); });
     // El expositor reinició: limpiamos la sesión local y recargamos para volver a entrar.
     socket.on('session:reset', () => {

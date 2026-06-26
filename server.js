@@ -310,7 +310,7 @@ io.on('connection', (socket) => {
     // ¿ya respondió la pregunta actual? (al reconectar)
     if (game.phase === 'question') {
       const a = game.answers[game.questionIndex] || {};
-      if (a[id]) socket.emit('answer:ack', { locked: true, option: a[id].option });
+      if (a[id]) socket.emit('answer:ack', { locked: false, option: a[id].option });
     }
     persist(); bPlayers(); bRankingThrottled();
   });
@@ -320,16 +320,19 @@ io.on('connection', (socket) => {
     if (game.phase !== 'question' || index !== game.questionIndex) return;
     if (!game.questionDeadline || Date.now() > game.questionDeadline) return;
     const a = game.answers[game.questionIndex] = game.answers[game.questionIndex] || {};
-    if (a[id]) return; // ya respondió
+    const prev = a[id];
+    if (prev && prev.option === option) return; // mismo voto: nada que cambiar
     const q = QUESTIONS[game.questionIndex];
     const correct = isCorrect(q, option);
     const frac = Math.max(0, (game.questionDeadline - Date.now()) / (QUESTION_DURATION * 1000));
+    // El puntaje se calcula con el momento de la respuesta FINAL (este cambio).
     // La pregunta de calentamiento no otorga puntos (no cuenta para el ranking).
     const points = (correct && !q.practice) ? Math.round(500 + 500 * frac) : 0;
+    if (prev) game.players[id].score -= prev.points; // revierte el voto anterior antes de aplicar el nuevo
     a[id] = { option, points, at: Date.now() };
     game.players[id].score += points;   // ranking en vivo (la animación de acierto se guarda para el reveal)
     persist();
-    socket.emit('answer:ack', { locked: true, option });
+    socket.emit('answer:ack', { locked: false, option }); // se puede cambiar mientras quede tiempo
     bAnswered(); bRankingThrottled();
   });
 
